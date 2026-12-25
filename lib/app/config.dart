@@ -14,6 +14,10 @@ abstract final class AppConfig {
   /// OAuth "Web client" id. Needed for Google Sign-In on Android.
   static const googleServerClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
   static const appCheck = bool.fromEnvironment('APP_CHECK');
+
+  /// Set for iPhone test builds installed with a free Apple ID (docs/IPHONE_FREE.md). Apple gives
+  /// those neither push notifications nor Sign in with Apple, so the app doesn't offer them.
+  static const freeSigning = bool.fromEnvironment('FREE_SIGNING');
   static const supportEmail = String.fromEnvironment('SUPPORT_EMAIL');
   static const functionsRegion = 'us-central1';
 

@@ -84,7 +84,7 @@ Play currently requires new apps and updates to target Android 16 (API 36) ([det
 
 ## iPhone
 
-You need the paid Apple Developer Program. Everything below runs in a browser.
+The App Store and TestFlight need the paid Apple Developer Program. Everything below runs in a browser. To try the app on your own iPhone first, for free, see [IPHONE_FREE.md](IPHONE_FREE.md).
 
 ### 1. Create the app record
 
@@ -106,7 +106,7 @@ For Android on Codemagic, upload your keystore under Code signing identities wit
 
 ### 3. Route B: GitHub Actions
 
-Run **iOS release** with no secrets first. It compiles the app and gives you an unsigned file, which shows that everything builds. An unsigned file can't be installed.
+Run **iOS release** with no secrets first. It gives you an unsigned file, which shows that everything builds. It can't go on the App Store, but you can install it on your own iPhone ([IPHONE_FREE.md](IPHONE_FREE.md)).
 
 To sign, make a certificate on Windows or Linux with OpenSSL (Git for Windows includes it):
 

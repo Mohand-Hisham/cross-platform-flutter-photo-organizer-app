@@ -24,7 +24,7 @@ Future<void> main() async {
   _registerFontLicences();
 
   final (prefs, db, cloud) = await (SharedPreferences.getInstance(), AppDatabase.open(), initFirebase()).wait;
-  if (cloud && !kIsWeb && !AppConfig.useEmulators) FirebaseMessaging.onBackgroundMessage(onBackgroundPush);
+  if (cloud && !kIsWeb && !AppConfig.useEmulators && !AppConfig.freeSigning) FirebaseMessaging.onBackgroundMessage(onBackgroundPush);
 
   runApp(ProviderScope(
     overrides: [

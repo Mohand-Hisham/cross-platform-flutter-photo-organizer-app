@@ -29,7 +29,7 @@ Future<void> onBackgroundPush(RemoteMessage m) async {
   await FirebaseFirestore.instance.doc('conversations/$cid').update({'deliveredAt.$uid': FieldValue.serverTimestamp()}).catchError((_) {});
 }
 
-final pushServiceProvider = Provider<PushService?>((ref) => !ref.watch(cloudEnabledProvider) || kIsWeb || AppConfig.useEmulators ? null : PushService(ref));
+final pushServiceProvider = Provider<PushService?>((ref) => !ref.watch(cloudEnabledProvider) || kIsWeb || AppConfig.useEmulators || AppConfig.freeSigning ? null : PushService(ref));
 
 /// Registers this device for pushes and turns taps into navigation.
 class PushService {

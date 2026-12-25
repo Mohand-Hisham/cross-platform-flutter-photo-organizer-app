@@ -1,8 +1,8 @@
 name: iOS release
 
 # Builds the iPhone app on a cloud Mac.
-# With no secrets: compiles the app and uploads an UNSIGNED .ipa, which proves the project builds
-# but can't be installed on a phone. With signing secrets: uploads an installable, signed .ipa.
+# With no secrets: uploads an UNSIGNED .ipa, which you can sign and install with a free Apple ID
+# (docs/IPHONE_FREE.md). With signing secrets: uploads a signed .ipa for the App Store.
 #
 # Optional repository secrets (docs/CREDENTIALS.md explains each one):
 #   IOS_CERTIFICATE_P12_BASE64, IOS_CERTIFICATE_PASSWORD, IOS_PROFILE_BASE64
@@ -85,12 +85,7 @@ jobs:
 
       - name: Build unsigned IPA
         if: env.P12 == ''
-        run: |
-          echo "::warning::No signing secrets, so this .ipa is unsigned. It proves the app compiles but can't be installed."
-          flutter build ios --release --no-codesign --build-number=${{ github.run_number }} $DEFINES
-          mkdir -p build/ios/ipa/Payload
-          cp -R build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
-          (cd build/ios/ipa && zip -qry Tessera-unsigned.ipa Payload && rm -rf Payload)
+        run: .github/scripts/build_unsigned_ipa.sh
 
       - uses: actions/upload-artifact@v7
         with:

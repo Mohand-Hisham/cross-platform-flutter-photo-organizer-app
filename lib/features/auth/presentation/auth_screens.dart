@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/config.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets.dart';
 import '../../profile/legal_screens.dart';
@@ -100,7 +101,7 @@ class _AuthFlowState extends ConsumerState<AuthFlow> {
           Padding(padding: const EdgeInsets.symmetric(vertical: Space.l), child: Row(children: [const Expanded(child: Divider()), Padding(padding: const EdgeInsets.symmetric(horizontal: Space.m), child: Text('or', style: context.type.bodySmall)), const Expanded(child: Divider())])),
           // Apple first on Apple devices, as its guidelines ask.
           for (final apple in defaultTargetPlatform == TargetPlatform.iOS ? const [true, false] : const [false, true])
-            Padding(padding: const EdgeInsets.only(bottom: Space.s), child: _ProviderButton(apple: apple, onPressed: () => guarded(context, apple ? auth.signInWithApple : auth.signInWithGoogle))),
+            if (!apple || !AppConfig.freeSigning) Padding(padding: const EdgeInsets.only(bottom: Space.s), child: _ProviderButton(apple: apple, onPressed: () => guarded(context, apple ? auth.signInWithApple : auth.signInWithGoogle))),
           TextButton(onPressed: () => _go(up ? _Step.signIn : _Step.signUp), child: Text(up ? 'I already have an account' : 'Create an account')),
         ],
       ],

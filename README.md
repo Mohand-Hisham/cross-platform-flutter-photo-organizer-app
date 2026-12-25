@@ -70,7 +70,7 @@ flutter build web --release -t lib/main_admin.dart --dart-define-from-file=confi
 firebase deploy --only hosting --project YOUR_PROJECT_ID                        # publish the admin site
 ```
 
-Leave out `--dart-define-from-file` to build without Firebase. iPhone builds run in the cloud: `.github/workflows/ios-release.yml` or `codemagic.yaml`.
+Leave out `--dart-define-from-file` to build without Firebase. iPhone builds run in the cloud: `.github/workflows/ios-release.yml` or `codemagic.yaml`. You can put the app on your own iPhone [for free, with no Mac](docs/IPHONE_FREE.md).
 
 ## Test
 
