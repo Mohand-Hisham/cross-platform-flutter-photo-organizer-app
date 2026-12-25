@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Tessera</string>
+    <string name="sharing_channel_id" translatable="false">sharing</string>
+    <string name="sharing_channel_name">Photos and messages</string>
+    <string name="sharing_channel_description">When someone sends you photos or a message</string>
+</resources>

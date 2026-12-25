@@ -1,0 +1,67 @@
+# Codemagic builds iPhone apps on its own Macs and manages Apple signing for you.
+# This is the easiest route without a Mac. Set-up steps: docs/PUBLISHING.md.
+
+workflows:
+  ios-testflight:
+    name: iOS to TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      # The name you give the App Store Connect API key in Codemagic
+      # (Team settings > Team integrations > Developer Portal).
+      app_store_connect: tessera_asc
+    environment:
+      groups:
+        - tessera # Holds FIREBASE_CONFIG_JSON. Create the group even if you leave it empty at first.
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: app.tessera.photos
+      flutter: 3.50.4
+      xcode: latest
+    scripts:
+      - name: Apply configuration
+        script: |
+          .github/scripts/prepare.sh
+          python3 ios/scripts/write_local_config.py
+      - name: Get packages
+        script: flutter pub get
+      - name: Apply signing
+        script: xcode-project use-profiles
+      - name: Build IPA
+        script: |
+          flutter build ipa --release --build-number="$PROJECT_BUILD_NUMBER" \
+            --export-options-plist=/Users/builder/export_options.plist $DEFINES
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+
+  android-release:
+    name: Android APK and AAB
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      groups:
+        - tessera # FIREBASE_CONFIG_JSON and GOOGLE_SERVICES_JSON.
+      android_signing:
+        - tessera_upload # Reference name of the keystore uploaded to Codemagic.
+      flutter: 3.50.4
+      java: 21
+    scripts:
+      - name: Apply configuration
+        script: .github/scripts/prepare.sh
+      - name: Get packages
+        script: flutter pub get
+      - name: Build
+        script: |
+          export ANDROID_KEYSTORE_PATH="$CM_KEYSTORE_PATH" ANDROID_KEYSTORE_PASSWORD="$CM_KEYSTORE_PASSWORD"
+          export ANDROID_KEY_ALIAS="$CM_KEY_ALIAS" ANDROID_KEY_PASSWORD="$CM_KEY_PASSWORD"
+          flutter build apk --release --build-number="$PROJECT_BUILD_NUMBER" $DEFINES
+          flutter build appbundle --release --build-number="$PROJECT_BUILD_NUMBER" $DEFINES
+    artifacts:
+      - build/app/outputs/flutter-apk/app-release.apk
+      - build/app/outputs/bundle/release/app-release.aab
+      - build/app/outputs/mapping/release/mapping.txt

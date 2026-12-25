@@ -1,0 +1,55 @@
+rules_version = '2';
+
+// Tessera — Cloud Storage authorization. Everything not matched is denied.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() { return request.auth != null; }
+    function isSelf(id) { return signedIn() && request.auth.uid == id; }
+    function isStaff() { return signedIn() && request.auth.token.get('role', '') in ['admin', 'moderator']; }
+    function isMedia() {
+      return request.resource.contentType.matches('image/(jpeg|png|gif|webp|heic|heif|bmp|tiff|avif|x-adobe-dng)')
+          || request.resource.contentType.matches('video/.*');
+    }
+    function isThumb() {
+      return request.resource.contentType == 'image/jpeg' && request.resource.size < 1024 * 1024;
+    }
+
+    match /avatars/{userId}/avatar.jpg {
+      allow get: if signedIn();
+      allow create, update: if isSelf(userId) && isThumb();
+      allow delete: if isSelf(userId);
+    }
+
+    // Private cloud backup. Owner only: no staff clause, no listing by anyone else.
+    match /users/{userId}/media/{hash}/{variant} {
+      function account() { return firestore.get(/databases/(default)/documents/accounts/$(userId)).data; }
+      function canStore() {
+        return account().status == 'active'
+          && account().backup.enabled == true
+          && account().usedBytes + request.resource.size <= account().quotaBytes;
+      }
+      allow get: if isSelf(userId);
+      allow create: if isSelf(userId) && hash.matches('^[a-f0-9]{64}$') && canStore() && (
+        (variant == 'original' && isMedia() && request.resource.size < 2 * 1024 * 1024 * 1024)
+        || (variant == 'thumb' && isThumb())
+      );
+      // Objects are content-addressed, so they are never overwritten.
+      // Deletion goes through the deleteCloudMedia function.
+    }
+
+    // Copies made for one recipient. Readable by the recipient after accepting.
+    match /shares/{ownerId}/{shareId}/{itemId}/{variant} {
+      function share() { return firestore.get(/databases/(default)/documents/shares/$(shareId)).data; }
+      allow get: if signedIn() && share().ownerId == ownerId && (
+        request.auth.uid == ownerId
+        || (request.auth.uid == share().recipientId && share().status == 'accepted')
+        || (isStaff() && share().underReview == true)
+      );
+      allow create, update: if isSelf(ownerId)
+        && share().ownerId == ownerId && share().status == 'uploading' && (
+          (variant == 'original' && isMedia() && request.resource.size < 500 * 1024 * 1024)
+          || (variant == 'thumb' && isThumb())
+        );
+    }
+  }
+}

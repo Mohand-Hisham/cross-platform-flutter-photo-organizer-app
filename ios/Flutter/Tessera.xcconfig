@@ -1,0 +1,6 @@
+// Google Sign-In. These defaults are inert; the real values come from Local.xcconfig, which
+// ios/scripts/write_local_config.py generates from config/firebase.json.
+GOOGLE_IOS_CLIENT_ID =
+GOOGLE_REVERSED_CLIENT_ID = app.tessera.photos.google
+
+#include? "Local.xcconfig"

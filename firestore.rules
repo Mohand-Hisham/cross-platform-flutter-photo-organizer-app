@@ -1,0 +1,122 @@
+rules_version = '2';
+
+// Tessera — Firestore authorization.
+//
+// Principle: staff (admin / moderator claims) get NO blanket access. There is
+// deliberately no staff clause on media, blocks, contacts, conversations or
+// messages. Staff can read a share only while its recipient's report is open.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function isSelf(id) { return signedIn() && uid() == id; }
+    function isStaff() { return signedIn() && request.auth.token.get('role', '') in ['admin', 'moderator']; }
+    function isAdmin() { return signedIn() && request.auth.token.get('role', '') == 'admin'; }
+    function isActive() {
+      return get(/databases/$(database)/documents/accounts/$(uid())).data.status == 'active';
+    }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    // ---- Public profiles -------------------------------------------------
+    match /users/{userId} {
+      allow get: if signedIn();
+      allow list: if signedIn() && resource.data.searchable == true && request.query.limit <= 20;
+      // Creation, username changes and deletion only happen in Cloud Functions.
+      allow update: if isSelf(userId) && isActive()
+        && changed().hasOnly(['displayName', 'avatarVersion', 'searchable'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 1
+        && request.resource.data.displayName.size() <= 40
+        && request.resource.data.avatarVersion is int
+        && request.resource.data.searchable is bool;
+
+      match /devices/{deviceId} {
+        allow read, delete: if isSelf(userId);
+        allow create, update: if isSelf(userId)
+          && request.resource.data.keys().hasOnly(['token', 'platform', 'updatedAt'])
+          && request.resource.data.token is string
+          && request.resource.data.token.size() < 4096
+          && request.resource.data.platform in ['android', 'ios', 'web']
+          && request.resource.data.updatedAt == request.time;
+      }
+      // Index of a user's private cloud backup. Owner only — no staff clause.
+      match /media/{hash} { allow read: if isSelf(userId); }
+      match /blocks/{otherId} { allow read: if isSelf(userId); }
+      match /contacts/{otherId} { allow read, delete: if isSelf(userId); }
+    }
+
+    match /usernames/{name} { allow get: if signedIn(); }
+
+    // ---- Private account record -----------------------------------------
+    match /accounts/{userId} {
+      allow get: if isSelf(userId);
+      allow update: if isSelf(userId) && isActive()
+        && changed().hasOnly(['backup', 'notifications', 'lastActiveAt'])
+        && request.resource.data.backup.keys().hasOnly(['enabled', 'scope', 'videos', 'wifiOnly', 'consentedAt'])
+        && request.resource.data.backup.enabled is bool
+        && request.resource.data.notifications.keys().hasOnly(['shares', 'messages'])
+        && (!changed().hasAny(['lastActiveAt']) || request.resource.data.lastActiveAt == request.time);
+    }
+
+    // ---- Conversations ---------------------------------------------------
+    match /conversations/{cid} {
+      function isMember(data) { return signedIn() && uid() in data.members; }
+      function onlyMine(field) {
+        return request.resource.data[field].diff(resource.data[field]).affectedKeys().hasOnly([uid()]);
+      }
+      allow read: if isMember(resource.data);
+      // A member may only acknowledge messages on their own behalf.
+      allow update: if isMember(resource.data)
+        && changed().hasOnly(['unread', 'readAt', 'deliveredAt'])
+        && onlyMine('unread') && onlyMine('readAt') && onlyMine('deliveredAt')
+        && (!changed().hasAny(['unread']) || request.resource.data.unread[uid()] == 0)
+        && (!changed().hasAny(['readAt']) || request.resource.data.readAt[uid()] == request.time)
+        && (!changed().hasAny(['deliveredAt']) || request.resource.data.deliveredAt[uid()] == request.time);
+
+      match /messages/{mid} {
+        function convo() { return get(/databases/$(database)/documents/conversations/$(cid)).data; }
+        allow read: if isMember(convo());
+        // Text notes only: messages that carry photos are written by functions.
+        allow create: if isMember(convo()) && isActive()
+          && convo().blockedBy.size() == 0
+          && request.resource.data.keys().hasOnly(['kind', 'senderId', 'text', 'createdAt'])
+          && request.resource.data.kind == 'text'
+          && request.resource.data.senderId == uid()
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 1000
+          && request.resource.data.createdAt == request.time;
+        allow delete: if signedIn() && resource.data.senderId == uid() && resource.data.kind == 'text';
+      }
+    }
+
+    // ---- Shares ----------------------------------------------------------
+    match /shares/{shareId} {
+      function canSeeShare(s) {
+        return signedIn() && (
+          s.ownerId == uid()
+          || (s.recipientId == uid() && s.status in ['pending', 'accepted', 'declined', 'revoked', 'removed'])
+        );
+      }
+      function canSeeContent(s) {
+        return signedIn() && (
+          s.ownerId == uid()
+          || (s.recipientId == uid() && s.status == 'accepted')
+          || (isStaff() && s.underReview == true)
+        );
+      }
+      allow get: if canSeeShare(resource.data) || (isStaff() && resource.data.underReview == true);
+      allow list: if canSeeShare(resource.data);
+      match /items/{itemId} {
+        allow read: if canSeeContent(get(/databases/$(database)/documents/shares/$(shareId)).data);
+      }
+    }
+
+    // ---- Moderation & operations ----------------------------------------
+    match /reports/{id} { allow read: if isStaff(); }
+    match /stats/{doc=**} { allow read: if isStaff(); }
+    match /auditLogs/{id} { allow read: if isAdmin(); }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}

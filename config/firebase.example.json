@@ -1,0 +1,17 @@
+{
+  "_README": "Copy to config/firebase.json (never committed) and replace every value. See docs/SETUP.md. Set APP_CHECK to true only after App Check is registered.",
+  "FIREBASE_PROJECT_ID": "your-project-id",
+  "FIREBASE_STORAGE_BUCKET": "your-project-id.firebasestorage.app",
+  "FIREBASE_SENDER_ID": "",
+  "FIREBASE_ANDROID_API_KEY": "",
+  "FIREBASE_ANDROID_APP_ID": "",
+  "FIREBASE_IOS_API_KEY": "",
+  "FIREBASE_IOS_APP_ID": "",
+  "FIREBASE_IOS_CLIENT_ID": "",
+  "FIREBASE_IOS_BUNDLE_ID": "app.tessera.photos",
+  "FIREBASE_WEB_API_KEY": "",
+  "FIREBASE_WEB_APP_ID": "",
+  "GOOGLE_SERVER_CLIENT_ID": "",
+  "APP_CHECK": false,
+  "SUPPORT_EMAIL": ""
+}

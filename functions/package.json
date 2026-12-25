@@ -1,0 +1,27 @@
+{
+  "name": "tessera-functions",
+  "private": true,
+  "engines": {
+    "node": "22"
+  },
+  "main": "lib/index.js",
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "test": "vitest run",
+    "emulators": "npm run build && firebase emulators:start --project demo-tessera",
+    "test:emulators": "npm run build && firebase emulators:exec --project demo-tessera \"npm test\"",
+    "grant-admin": "node scripts/grant-admin.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.7.0",
+    "firebase-functions": "^7.4.1"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "@types/node": "^26.6.12",
+    "firebase": "^12.19.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
