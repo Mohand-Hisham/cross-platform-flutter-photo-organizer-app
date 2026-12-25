@@ -8,7 +8,7 @@ Nothing here is included in the project. You create each one, and only you hold 
 | --- | --- | --- |
 | [Firebase / Google Cloud](https://console.firebase.google.com) with the **Blaze** plan | Pay for what you use, with a free allowance. Needs a payment card | Accounts, backup, sharing, admin site |
 | [Google Play Console](https://play.google.com/console/signup) | One-time registration fee | Publishing on Android |
-| [Apple Developer Program](https://developer.apple.com/programs/enroll/) | Yearly fee | Any iPhone install, push notifications, Sign in with Apple |
+| [Apple Developer Program](https://developer.apple.com/programs/enroll/) | Yearly fee | TestFlight, App Store and ad hoc installs, push notifications, Sign in with Apple |
 | [GitHub](https://github.com) | Free tier available; cloud Mac minutes count for more in private repositories | Hosting the code and cloud builds |
 | [Codemagic](https://codemagic.io) | Free tier available | The easiest iPhone builds without a Mac |
 
